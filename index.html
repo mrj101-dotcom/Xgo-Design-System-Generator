@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- © 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Xgo Design System Generator — v1.0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0f172a;color:#e2e8f0}
+header{padding:14px 16px;background:#1e293b;position:sticky;top:0;z-index:5}h1{font-size:19px;margin:0}h1 small{color:#94a3b8;font-weight:400}
+main{padding:14px 14px 90px;max-width:980px;margin:auto}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:14px;margin:10px 0}
+label{display:block;font-size:13px;color:#94a3b8;margin:8px 0 4px}
+select,input,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:15px}
+button{padding:11px 14px;border-radius:10px;border:0;background:#f97316;color:#fff;font-weight:700;cursor:pointer;margin:4px 4px 0 0}
+button.secondary{background:#334155}button.ghost{background:transparent;border:1px solid #475569}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.var{border:1px solid #475569;border-radius:12px;overflow:hidden;background:#fff;color:#111;cursor:pointer}
+.var .prev{padding:14px;min-height:130px}
+.var .prev h3{margin:0 0 6px;font-size:17px}.var .prev p{margin:0;font-size:13px;opacity:.8}
+.var .meta{padding:8px 10px;background:#0f172a;color:#e2e8f0;font-size:12px;display:flex;justify-content:space-between}
+.var.fav{outline:3px solid #fbbf24}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:6px 10px;border-radius:999px;background:#334155;font-size:13px;cursor:pointer}.chip.on{background:#f97316}
+#preview{border:1px solid #475569;border-radius:12px;overflow:hidden;background:#fff;color:#111}
+#preview .hero{padding:28px 18px;text-align:center}
+#preview .sec{padding:16px 18px}
+#preview .btn{display:inline-block;padding:10px 18px;border-radius:999px;color:#fff;font-weight:700;margin-top:10px}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;background:#e2e8f0;color:#111;margin:2px}
+footer{position:fixed;bottom:0;left:0;right:0;background:#1e293b;border-top:1px solid #334155;padding:10px;text-align:center;font-size:12px;color:#94a3b8}
+</style></head>
+<body>
+<header><h1>Xgo Design System Generator <small>v1.0 — one design, 20+ versions</small></h1></header>
+<main>
+<div class="card">
+<label for="business">Business / site name</label><input id="business" value="Coastal Café">
+<label for="tagline">Tagline</label><input id="tagline" value="Fresh food, ocean views, good company.">
+<label>Base layout</label>
+<div class="chips" id="layouts">
+<button class="chip on" data-layout="hero">Hero</button><button class="chip" data-layout="features">Features</button><button class="chip" data-layout="pricing">Pricing</button><button class="chip" data-layout="gallery">Gallery</button><button class="chip" data-layout="contact">Contact</button>
+</div>
+<label>Sections to include</label>
+<div class="chips" id="sections">
+<button class="chip on" data-sec="hero">Hero</button><button class="chip on" data-sec="features">Features</button><button class="chip on" data-sec="pricing">Pricing</button><button class="chip" data-sec="gallery">Gallery</button><button class="chip on" data-sec="contact">Contact</button>
+</div>
+<label for="count">How many versions? (20–30)</label>
+<select id="count"><option>20</option><option selected>24</option><option>30</option></select>
+<button id="generate" onclick="generate()">Generate versions</button>
+<button class="secondary" onclick="showFavourites()">Show favourites (<span id="favCount">0</span>)</button>
+<button class="secondary" onclick="showAll()">Show all</button>
+</div>
+
+<div class="card"><h2 style="margin:0 0 8px">Preview — selected version</h2><div id="preview"><p style="padding:16px">Generate versions, then tap one below.</p></div>
+<div style="margin-top:10px"><button onclick="exportHTML()">Export selected HTML</button><button class="secondary" onclick="copyHTML()">Copy HTML</button><button class="secondary" onclick="toggleFav()">★ Favourite</button></div>
+<textarea id="exportOut" rows="6" placeholder="Exported HTML appears here…" style="margin-top:10px"></textarea>
+</div>
+
+<div class="card"><h2 style="margin:0 0 8px">Versions (<span id="varCount">0</span>)</h2><div class="grid" id="versions"></div></div>
+<p style="color:#94a3b8;font-size:13px">Original Xgo design system. Colours, fonts and images are generated in-app (CSS gradients / initials) — no external images, no copied designs. Exported HTML is a standalone single file you can use or sell as a starting template.</p>
+</main><footer>Xgo Design System Generator v1.0 · Original designs only · Demo / starter templates</footer>
+<script>
+const PALETTES=[["#f97316","#fff7ed","#1e293b"],["#0ea5e9","#f0f9ff","#0f172a"],["#10b981","#ecfdf5","#111827"],["#8b5cf6","#f5f3ff","#1e1b4b"],["#ec4899","#fdf2f8","#1f2937"],["#eab308","#fefce8","#1c1917"],["#ef4444","#fef2f2","#1f2937"],["#14b8a6","#f0fdfa","#134e4a"],["#6366f1","#eef2ff","#1e1b4b"],["#f43f5e","#fff1f2","#881337"],["#84cc16","#f7fee7","#1a2e05"],["#06b6d4","#ecfeff","#164e63"]];
+const FONTS=[["Georgia, serif","system-ui, sans-serif"],["system-ui, sans-serif","Georgia, serif"],["'Trebuchet MS', sans-serif","system-ui, sans-serif"],["Verdana, sans-serif","Georgia, serif"],["'Courier New', monospace","system-ui, sans-serif"],["Georgia, serif","Verdana, sans-serif"]];
+const HEADLINES=["Made for you, made to last","Simple. Fresh. Local.","Your next favourite place","Built around you","Good design, honest prices","Come for the view, stay for the food"];
+let versions=[], selected=null, layout="hero", sections=new Set(["hero","features","pricing","contact"]);
+document.querySelectorAll('#layouts .chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('#layouts .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');layout=c.dataset.layout;});
+document.querySelectorAll('#sections .chip').forEach(c=>c.onclick=()=>{c.classList.toggle('on');const s=c.dataset.sec;sections.has(s)?sections.delete(s):sections.add(s);});
+function generate(){
+ const n=parseInt(document.getElementById('count').value,10)||24;
+ const biz=document.getElementById('business').value.trim()||"My Business";
+ const tag=document.getElementById('tagline').value.trim()||"Welcome.";
+ versions=[];
+ for(let i=0;i<n;i++){
+  const p=PALETTES[i%PALETTES.length], f=FONTS[Math.floor(i/PALETTES.length)%FONTS.length];
+  versions.push({id:i+1,name:"Version "+(i+1),palette:p,font:f,headline:HEADLINES[i%HEADLINES.length],accent:p[0],bg:p[1],text:p[2],layout,sections:[...sections],biz,tag,fav:false});
+ }
+ document.getElementById('varCount').textContent=versions.length;
+ renderVersions(); select(0); updateFavCount();
+}
+function renderVersions(list){
+ const arr=list||versions;
+ document.getElementById('versions').innerHTML=arr.map((v,idx)=>`<div class="var ${v.fav?'fav':''}" onclick="select(${versions.indexOf(v)})"><div class="prev" style="background:${v.bg};color:${v.text};font-family:${v.font[0]}"><h3 style="color:${v.accent}">${v.biz}</h3><p>${v.headline}</p><span class="pill" style="background:${v.accent};color:#fff">${v.layout}</span> <span class="pill">${v.sections.join(' · ')}</span></div><div class="meta"><span>${v.name} ${v.fav?'★':''}</span><span>${v.accent}</span></div></div>`).join('');
+}
+function select(i){selected=versions[i]; if(!selected)return; renderPreview(); renderVersions();}
+function renderPreview(){
+ const v=selected; if(!v)return;
+ const sec=(name,inner)=>v.sections.includes(name)?`<div class="sec" style="border-top:1px solid #e5e7eb"><h3>${name[0].toUpperCase()+name.slice(1)}</h3>${inner}</div>`:"";
+ document.getElementById('preview').innerHTML=`<div class="hero" style="background:${v.bg};color:${v.text};font-family:${v.font[0]}"><h2 style="color:${v.accent};margin:0">${v.biz}</h2><p>${v.headline}</p><p style="font-family:${v.font[1]}">${v.tag}</p><span class="btn" style="background:${v.accent}">Get started</span></div>`
+ +sec('features',`<p>✓ Fast &nbsp; ✓ Local &nbsp; ✓ Friendly</p>`)
+ +sec('pricing',`<p><b>$19</b> Starter · <b>$49</b> Pro · <b>$99</b> Business</p>`)
+ +sec('gallery',`<p>▦ ▦ ▦ ▦ — gradient gallery tiles</p>`)
+ +sec('contact',`<p>hello@example.com · (07) 0000 0000</p>`);
+}
+function toggleFav(){if(!selected)return;selected.fav=!selected.fav;updateFavCount();renderVersions();renderPreview();}
+function updateFavCount(){document.getElementById('favCount').textContent=versions.filter(v=>v.fav).length;}
+function showFavourites(){renderVersions(versions.filter(v=>v.fav));}
+function showAll(){renderVersions();}
+function buildHTML(v){
+ return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${v.biz}</title><style>body{margin:0;font-family:${v.font[1]};background:${v.bg};color:${v.text}}header{padding:48px 20px;text-align:center}h1{color:${v.accent};font-family:${v.font[0]}}a.btn{display:inline-block;padding:12px 24px;border-radius:999px;background:${v.accent};color:#fff;text-decoration:none;font-weight:700}section{padding:24px 20px;max-width:800px;margin:auto}</style></head><body><header><h1>${v.biz}</h1><p>${v.headline}</p><p>${v.tag}</p><a class="btn" href="#contact">Get started</a></header>${v.sections.includes('features')?'<section><h2>Features</h2><p>Fast · Local · Friendly</p></section>':''}${v.sections.includes('pricing')?'<section><h2>Pricing</h2><p>$19 Starter · $49 Pro · $99 Business</p></section>':''}${v.sections.includes('gallery')?'<section><h2>Gallery</h2><p>Gradient gallery tiles</p></section>':''}${v.sections.includes('contact')?'<section id="contact"><h2>Contact</h2><p>hello@example.com</p></section>':''}<footer class="xgo-copyright" style="text-align:center;font-size:12px;opacity:.7;padding:12px;">© 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission.</footer>
+</body></html>`;
+}
+function exportHTML(){if(!selected){alert('Generate and select a version first.');return;}const h=buildHTML(selected);document.getElementById('exportOut').value=h;const b=new Blob([h],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(selected.biz||'site').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+selected.name.toLowerCase().replace(' ','-')+'.html';a.click();}
+function copyHTML(){const t=document.getElementById('exportOut');if(!t.value)exportHTML();t.select();try{document.execCommand('copy')}catch(e){}}
+if(typeof module!=='undefined')module.exports={generate,buildHTML};
+generate();
+</script></body></html>
